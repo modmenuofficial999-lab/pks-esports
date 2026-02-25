@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pks Esports</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<style>
+body { font-family: Arial; margin:0; padding:0; background:#111; color:white;}
+.container { padding:20px;}
+input,button { padding:10px; margin:5px 0; width:100%; border:none; border-radius:5px;}
+button { background:#00ff88; cursor:pointer;}
+.card { background:#222; padding:15px; margin:10px 0; border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div class="container" id="authBox">
+<h2>Pks Esports Login</h2>
+<input type="email" id="emailInput" placeholder="Email">
+<input type="password" id="passwordInput" placeholder="Password">
+<button onclick="register()">Register</button>
+<button onclick="login()">Login</button>
+</div>
+
+<div class="container" id="userPanel" style="display:none;">
+<h2 id="appName">Pks Esports</h2>
+
+<div class="card">
+Balance: ₹<span id="balance">0</span><br>
+Hold: ₹<span id="holdBalance">0</span><br>
+Available: ₹<span id="available">0</span>
+</div>
+
+<div class="card">
+<h3>Join Tournament</h3>
+Entry Fee: ₹<span id="entryFee">0</span>
+<button onclick="joinTournament()">Join</button>
+</div>
+
+<div class="card">
+<h3>Withdraw</h3>
+<input type="number" id="withdrawAmount" placeholder="Amount">
+<button onclick="withdraw()">Withdraw</button>
+</div>
+
+<button onclick="logout()">Logout</button>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDw2jWpR-45NVF2plPyRcClXSGGjaA4bkQ",
+  authDomain: "pks-esports.firebaseapp.com",
+  databaseURL: "https://pks-esports-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "pks-esports",
+  storageBucket: "pks-esports.firebasestorage.app",
+  messagingSenderId: "485814526294",
+  appId: "1:485814526294:web:e798fc5b3a64273233b6f7"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+function register(){
+ let email = document.getElementById("emailInput").value;
+ let pass = document.getElementById("passwordInput").value;
+ auth.createUserWithEmailAndPassword(email,pass)
+ .then(()=>alert("Registered"))
+ .catch(e=>alert(e.message));
+}
+
+function login(){
+ let email = document.getElementById("emailInput").value;
+ let pass = document.getElementById("passwordInput").value;
+ auth.signInWithEmailAndPassword(email,pass)
+ .catch(e=>alert(e.message));
+}
+
+auth.onAuthStateChanged(user=>{
+ if(user){
+   document.getElementById("authBox").style.display="none";
+   document.getElementById("userPanel").style.display="block";
+   loadUser(user.uid);
+ } else {
+   document.getElementById("authBox").style.display="block";
+   document.getElementById("userPanel").style.display="none";
+ }
+});
+
+function loadUser(uid){
+ db.ref("users/"+uid).once("value").then(snap=>{
+   if(!snap.exists()){
+     db.ref("users/"+uid).set({
+       wallet:{balance:0,hold:0}
+     });
+   }
+ });
+
+ db.ref("users/"+uid+"/wallet").on("value",snap=>{
+   let bal = snap.val().balance;
+   let hold = snap.val().hold;
+   document.getElementById("balance").innerText = bal;
+   document.getElementById("holdBalance").innerText = hold;
+   document.getElementById("available").innerText = bal-hold;
+ });
+
+ db.ref("settings").on("value",snap=>{
+   let data = snap.val();
+   if(data){
+     document.getElementById("entryFee").innerText = data.tournamentEntry || 0;
+     document.getElementById("appName").innerText = data.appName || "Pks Esports";
+   }
+ });
+}
+
+function joinTournament(){
+ let user = auth.currentUser;
+ db.ref("settings").once("value").then(snap=>{
+   let entry = snap.val()?.tournamentEntry || 0;
+   db.ref("users/"+user.uid+"/wallet").once("value").then(s=>{
+     let bal = s.val().balance;
+     let hold = s.val().hold;
+     if((bal-hold)>=entry){
+       db.ref("users/"+user.uid+"/wallet/balance").set(bal-entry);
+       alert("Joined Successfully");
+     } else {
+       alert("Insufficient Balance");
+     }
+   });
+ });
+}
+
+function withdraw(){
+ let amt = parseInt(document.getElementById("withdrawAmount").value);
+ let user = auth.currentUser;
+
+ db.ref("settings").once("value").then(s=>{
+   let min = s.val()?.minWithdraw || 60;
+   if(amt<min){ alert("Min Withdraw ₹"+min); return;}
+
+   db.ref("users/"+user.uid+"/wallet").once("value").then(snap=>{
+     let bal = snap.val().balance;
+     let hold = snap.val().hold;
+     if((bal-hold)>=amt){
+       db.ref("users/"+user.uid+"/wallet/hold").set(hold+amt);
+       db.ref("withdrawRequests").push({
+         uid:user.uid,
+         amount:amt,
+         status:"pending"
+       });
+       alert("Withdraw Requested");
+     }
+   });
+ });
+}
+
+function logout(){ auth.signOut(); }
+</script>
+
+</body>
+</html>
