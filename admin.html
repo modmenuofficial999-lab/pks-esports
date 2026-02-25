@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="script.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="assets/logo.png" alt="Logo" class="logo">
+  <h2>Admin Panel</h2>
+</header>
+
+<section id="admin-controls">
+  <button onclick="addTournament()">Add Tournament</button>
+  <button onclick="viewWithdraws()">Approve Withdraws</button>
+  <button onclick="viewUsers()">View Users</button>
+</section>
+
+<section id="admin-content">
+  <!-- Dynamic admin content loads here -->
+</section>
+
+<!-- Admin login popup -->
+<div id="admin-auth">
+  <input type="email" id="admin-email" placeholder="Admin Email">
+  <input type="password" id="admin-password" placeholder="Password">
+  <button onclick="adminLogin()">Login</button>
+</div>
+</body>
+</html>

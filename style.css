@@ -1,0 +1,19 @@
+body{
+  background:#121212;
+  color:#fff;
+  font-family:Arial, sans-serif;
+  margin:0;padding:0;
+}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 20px;
+  background:#1f1f1f;
+}
+.logo{height:50px;}
+.wallet{font-weight:bold;}
+button{background:#3a3aff;color:#fff;padding:8px 15px;margin:5px;border:none;border-radius:5px;cursor:pointer;}
+button:hover{opacity:0.8;}
+#tournament-list{display:flex;flex-wrap:wrap;gap:10px;padding:10px;}
+.card{background:#222;padding:15px;border-radius:10px;width:calc(100%/2 -20px);}
